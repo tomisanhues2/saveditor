@@ -3,6 +3,7 @@ import gzip
 import json
 import streamlit as st
 import io
+import zlib
 
 
 def decode_save_file(file_content):
@@ -417,10 +418,17 @@ def view_raw_json(save_json):
 
 st.title("Magic Research 2 Save File Editor")
 
-uploaded_file = st.file_uploader("Upload your .sav file", type=["sav"])
+# No `type` filter here: iOS doesn't recognise the .sav extension, so filtering by it
+# greys out every save file in the iOS file picker. The contents are checked instead.
+uploaded_file = st.file_uploader("Upload your .sav file")
 
 if uploaded_file is not None:
-    save_json = decode_save_file(uploaded_file.getvalue())
+    try:
+        save_json = decode_save_file(uploaded_file.getvalue())
+    except (ValueError, OSError, EOFError, zlib.error):
+        st.error("This doesn't look like a valid Magic Research 2 save file.")
+        st.stop()
+
     st.write("Save file loaded successfully!")
     
     # Debug: Show the top-level structure of the save file
